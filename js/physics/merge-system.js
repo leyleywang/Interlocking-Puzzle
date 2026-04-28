@@ -58,10 +58,33 @@ const MergeSystem = {
             const correctionX = expectedOffsetX - actualOffsetX;
             const correctionY = expectedOffsetY - actualOffsetY;
             
+            let movedGroup = null;
+            
             if (bestSourcePiece.isSnapped && !bestTargetPiece.isSnapped) {
-                targetGroup.moveBy(correctionX, correctionY);
+                targetGroup.moveBy(-correctionX, -correctionY);
+                movedGroup = targetGroup;
             } else {
-                sourceGroup.moveBy(-correctionX, -correctionY);
+                sourceGroup.moveBy(correctionX, correctionY);
+                movedGroup = sourceGroup;
+            }
+            
+            if (movedGroup) {
+                this._updateSnappedStatus(movedGroup);
+            }
+        }
+    },
+    
+    _updateSnappedStatus(group) {
+        const tolerance = CONFIG.PUZZLE.SNAP_DISTANCE;
+        
+        for (const piece of group.pieces) {
+            if (!piece.isSnapped) {
+                const dx = Math.abs(piece.x - piece.snapTargetX);
+                const dy = Math.abs(piece.y - piece.snapTargetY);
+                
+                if (dx < tolerance && dy < tolerance) {
+                    piece.isSnapped = true;
+                }
             }
         }
     },

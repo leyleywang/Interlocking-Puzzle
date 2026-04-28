@@ -53,7 +53,7 @@ const SnapSystem = {
     },
     
     _isExactMatch(piece) {
-        const tolerance = 5;
+        const tolerance = CONFIG.PUZZLE.SNAP_DISTANCE;
         const dx = Math.abs(piece.x - piece.snapTargetX);
         const dy = Math.abs(piece.y - piece.snapTargetY);
         return dx < tolerance && dy < tolerance;

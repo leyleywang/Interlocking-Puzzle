@@ -66,12 +66,33 @@ const PuzzleGame = {
             if (group) {
                 const snapResult = SnapSystem.checkSnap(group);
                 
-                if (snapResult.snapped) {
-                    const mergeResult = MergeSystem.checkAndMerge(group);
-                    this._checkLevelComplete();
-                }
+                this._processMergeAndCheckComplete(group);
             }
         };
+    },
+    
+    _processMergeAndCheckComplete(group) {
+        let currentGroup = group;
+        let merged = true;
+        
+        while (merged) {
+            const mergeResult = MergeSystem.checkAndMerge(currentGroup);
+            merged = mergeResult.merged;
+            
+            if (merged && mergeResult.groups.length > 0) {
+                SnapSystem.setPiecesAndGroups(this.pieces, this.groups);
+                MergeSystem.setPiecesAndGroups(this.pieces, this.groups);
+            }
+        }
+        
+        this._checkLevelComplete();
+    },
+    
+    _checkLevelComplete() {
+        if (SnapSystem.isComplete()) {
+            GameState.completeLevel();
+            this._showLevelComplete();
+        }
     },
     
     _bindUIEvents() {
@@ -134,10 +155,28 @@ const PuzzleGame = {
     _generatePuzzle(levelConfig, textureKey) {
         this.pieces = PuzzleGenerator.generate(levelConfig, textureKey);
         
+        const { piecesX, piecesY, pieceSize } = levelConfig;
+        const puzzleWidth = piecesX * pieceSize;
+        const puzzleHeight = piecesY * pieceSize;
+        
+        const canvasWidth = this.renderer.width;
+        const canvasHeight = this.renderer.height;
+        
+        const offsetX = (canvasWidth - puzzleWidth) / 2;
+        const offsetY = (canvasHeight - puzzleHeight) / 2;
+        
+        this.puzzleOffsetX = offsetX;
+        this.puzzleOffsetY = offsetY;
+        
+        for (const piece of this.pieces) {
+            piece.snapTargetX = offsetX + piece.gridX * pieceSize;
+            piece.snapTargetY = offsetY + piece.gridY * pieceSize;
+        }
+        
         this.pieces = PuzzleGenerator.shufflePieces(
             this.pieces,
-            this.renderer.width,
-            this.renderer.height
+            canvasWidth,
+            canvasHeight
         );
         
         this.groups = PuzzleGenerator.createGroups(this.pieces);
@@ -203,22 +242,87 @@ const PuzzleGame = {
     },
     
     _renderHint() {
+        if (this.pieces.length === 0) return;
+        
         const levelConfig = LevelManager.getCurrentLevelConfig();
-        if (!levelConfig) return;
-        
         const { piecesX, piecesY, pieceSize } = levelConfig;
-        
         const puzzleWidth = piecesX * pieceSize;
         const puzzleHeight = piecesY * pieceSize;
         
-        const centerX = (this.renderer.width / window.devicePixelRatio - puzzleWidth) / 2;
-        const centerY = (this.renderer.height / window.devicePixelRatio - puzzleHeight) / 2;
+        const canvasWidth = this.renderer.width;
+        const canvasHeight = this.renderer.height;
+        
+        const offsetX = (canvasWidth - puzzleWidth) / 2;
+        const offsetY = (canvasHeight - puzzleHeight) / 2;
+        
+        const edgeOffset = CONFIG.PUZZLE.EDGE_DEPTH * pieceSize;
+        const x = offsetX - edgeOffset;
+        const y = offsetY - edgeOffset;
+        const width = puzzleWidth + edgeOffset * 2;
+        const height = puzzleHeight + edgeOffset * 2;
+        
+        this._renderHintOverlay(x, y, width, height);
     },
     
-    _checkLevelComplete() {
-        if (SnapSystem.isComplete()) {
-            GameState.completeLevel();
-            this._showLevelComplete();
+    _renderHintOverlay(x, y, width, height) {
+        const gl = this.renderer.gl;
+        const program = this.renderer.program;
+        
+        const vertices = new Float32Array([
+            x, y, -5,
+            x + width, y, -5,
+            x + width, y + height, -5,
+            x, y + height, -5
+        ]);
+        
+        const texCoords = new Float32Array([
+            0, 0,
+            1, 0,
+            1, 1,
+            0, 1
+        ]);
+        
+        const normals = new Float32Array([
+            0, 0, 1,
+            0, 0, 1,
+            0, 0, 1,
+            0, 0, 1
+        ]);
+        
+        const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
+        
+        const vertexBuffer = this.renderer.createVertexBuffer(vertices);
+        const texCoordBuffer = this.renderer.createVertexBuffer(texCoords);
+        const normalBuffer = this.renderer.createVertexBuffer(normals);
+        const indexBuffer = this.renderer.createIndexBuffer(indices);
+        
+        const modelViewMatrix = this.renderer.createModelViewMatrix(0, 0, 0);
+        const textureMatrix = this.renderer.createTextureMatrix(0, 0, 1, 1);
+        
+        const prevUseTexture = gl.getUniform(program, this.renderer.uniforms.useTexture);
+        const prevColor = gl.getUniform(program, this.renderer.uniforms.color);
+        
+        gl.uniform1i(this.renderer.uniforms.useTexture, 0);
+        gl.uniform4f(this.renderer.uniforms.color, 0.3, 0.7, 1.0, 0.3);
+        
+        gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+        gl.enableVertexAttribArray(this.renderer.attributes.position);
+        gl.vertexAttribPointer(this.renderer.attributes.position, 3, gl.FLOAT, false, 0, 0);
+        
+        gl.bindBuffer(gl.ARRAY_BUFFER, texCoordBuffer);
+        gl.enableVertexAttribArray(this.renderer.attributes.texCoord);
+        gl.vertexAttribPointer(this.renderer.attributes.texCoord, 2, gl.FLOAT, false, 0, 0);
+        
+        gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+        gl.enableVertexAttribArray(this.renderer.attributes.normal);
+        gl.vertexAttribPointer(this.renderer.attributes.normal, 3, gl.FLOAT, false, 0, 0);
+        
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+        gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
+        
+        gl.uniform1i(this.renderer.uniforms.useTexture, prevUseTexture);
+        if (prevColor) {
+            gl.uniform4fv(this.renderer.uniforms.color, prevColor);
         }
     },
     
