@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>凹凸拼图闯关 - 2.5D WebGL</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="header">
+            <h1>凹凸拼图闯关</h1>
+            <div id="level-info">第 <span id="current-level">1</span> 关 / 共 5 关</div>
+            <div id="timer">时间: <span id="time-display">00:00</span></div>
+        </div>
+        
+        <div id="game-area">
+            <canvas id="puzzle-canvas"></canvas>
+        </div>
+        
+        <div id="controls">
+            <button id="restart-btn">重新开始本关</button>
+            <button id="hint-btn">显示提示</button>
+            <button id="shuffle-btn">打乱碎片</button>
+        </div>
+    </div>
+    
+    <div id="level-transition" class="hidden">
+        <div id="transition-content">
+            <h2>恭喜通关！</h2>
+            <p>第 <span id="completed-level">1</span> 关完成</p>
+            <p>用时: <span id="level-time">00:00</span></p>
+            <button id="next-level-btn">进入下一关</button>
+        </div>
+    </div>
+    
+    <div id="game-complete" class="hidden">
+        <div id="complete-content">
+            <h2>🎉 恭喜你完成所有关卡！ 🎉</h2>
+            <p>总用时: <span id="total-time">00:00</span></p>
+            <button id="restart-game-btn">重新开始游戏</button>
+        </div>
+    </div>
+    
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/webgl/renderer.js"></script>
+    <script src="js/webgl/shaders.js"></script>
+    <script src="js/puzzle/piece.js"></script>
+    <script src="js/puzzle/edge-generator.js"></script>
+    <script src="js/puzzle/puzzle-generator.js"></script>
+    <script src="js/input/mouse-handler.js"></script>
+    <script src="js/input/drag-system.js"></script>
+    <script src="js/physics/snap-system.js"></script>
+    <script src="js/physics/merge-system.js"></script>
+    <script src="js/game/level-manager.js"></script>
+    <script src="js/game/game-state.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
