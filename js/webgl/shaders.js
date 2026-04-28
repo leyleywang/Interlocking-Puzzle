@@ -42,6 +42,7 @@ const Shaders = {
             vec4 texColor;
             if (u_useTexture) {
                 texColor = texture2D(u_texture, v_texCoord);
+                texColor.a *= u_color.a;
             } else {
                 texColor = u_color;
             }

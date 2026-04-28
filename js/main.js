@@ -220,10 +220,6 @@ const PuzzleGame = {
         this.renderer.clear();
         this.renderer.beginRender();
         
-        if (this.showHint) {
-            this._renderHint();
-        }
-        
         const sortedGroups = [...this.groups].sort((a, b) => {
             const aZ = this._getGroupZIndex(a);
             const bZ = this._getGroupZIndex(b);
@@ -233,6 +229,10 @@ const PuzzleGame = {
         for (const group of sortedGroups) {
             const zIndex = this._getGroupZIndex(group);
             group.render(zIndex);
+        }
+        
+        if (this.showHint) {
+            this._renderHint();
         }
     },
     
@@ -261,18 +261,22 @@ const PuzzleGame = {
         const width = puzzleWidth + edgeOffset * 2;
         const height = puzzleHeight + edgeOffset * 2;
         
-        this._renderHintOverlay(x, y, width, height);
+        const textureKey = `level_${LevelManager.currentLevel}`;
+        
+        this._renderHintImage(x, y, width, height, textureKey);
     },
     
-    _renderHintOverlay(x, y, width, height) {
+    _renderHintImage(x, y, width, height, textureKey) {
         const gl = this.renderer.gl;
         const program = this.renderer.program;
         
+        const hintZ = 500;
+        
         const vertices = new Float32Array([
-            x, y, -5,
-            x + width, y, -5,
-            x + width, y + height, -5,
-            x, y + height, -5
+            x, y, hintZ,
+            x + width, y, hintZ,
+            x + width, y + height, hintZ,
+            x, y + height, hintZ
         ]);
         
         const texCoords = new Float32Array([
@@ -302,8 +306,16 @@ const PuzzleGame = {
         const prevUseTexture = gl.getUniform(program, this.renderer.uniforms.useTexture);
         const prevColor = gl.getUniform(program, this.renderer.uniforms.color);
         
-        gl.uniform1i(this.renderer.uniforms.useTexture, 0);
-        gl.uniform4f(this.renderer.uniforms.color, 0.3, 0.7, 1.0, 0.3);
+        if (this.renderer.textures[textureKey]) {
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, this.renderer.textures[textureKey]);
+            gl.uniform1i(this.renderer.uniforms.texture, 0);
+            gl.uniform1i(this.renderer.uniforms.useTexture, 1);
+            gl.uniform4f(this.renderer.uniforms.color, 1.0, 1.0, 1.0, 0.5);
+        } else {
+            gl.uniform1i(this.renderer.uniforms.useTexture, 0);
+            gl.uniform4f(this.renderer.uniforms.color, 0.3, 0.7, 1.0, 0.3);
+        }
         
         gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
         gl.enableVertexAttribArray(this.renderer.attributes.position);
